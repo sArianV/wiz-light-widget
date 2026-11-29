@@ -293,8 +293,8 @@ public partial class MainWindow : Window
     private List<Color> _fixedRhythmColors = new()
     {
         WarmWhite, CoolWhite,
-        (Color)ColorConverter.ConvertFromString("#FF6B6B")!,
-        (Color)ColorConverter.ConvertFromString("#FFA500")!,
+        (Color)ColorConverter.ConvertFromString("#FF3F3F")!,
+        (Color)ColorConverter.ConvertFromString("#FF6F60")!,
         (Color)ColorConverter.ConvertFromString("#FFD93D")!,
         (Color)ColorConverter.ConvertFromString("#6BCB77")!,
         (Color)ColorConverter.ConvertFromString("#4D96FF")!,

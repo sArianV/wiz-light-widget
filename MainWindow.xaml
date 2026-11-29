@@ -531,9 +531,9 @@
                             <ToggleButton Tag="#EAF4FF" Background="#EAF4FF" IsChecked="True"
                                           Style="{StaticResource SwatchToggleStyle}" Click="FixedColorToggle_Click"
                                           ToolTip="Blanco frío"/>
-                            <ToggleButton Tag="#FF6B6B" Background="#FF6B6B" IsChecked="True"
+                            <ToggleButton Tag="#FF3F3F" Background="#FF3F3F" IsChecked="True"
                                           Style="{StaticResource SwatchToggleStyle}" Click="FixedColorToggle_Click"/>
-                            <ToggleButton Tag="#FFA500" Background="#FFA500" IsChecked="True"
+                            <ToggleButton Tag="#FF6F60" Background="#FF6F60" IsChecked="True"
                                           Style="{StaticResource SwatchToggleStyle}" Click="FixedColorToggle_Click"/>
                             <ToggleButton Tag="#FFD93D" Background="#FFD93D" IsChecked="True"
                                           Style="{StaticResource SwatchToggleStyle}" Click="FixedColorToggle_Click"/>
@@ -668,8 +668,8 @@
                                     <StackPanel Orientation="Horizontal">
                                         <Button Tag="TEMP:2700" Background="#FFD9A6" Style="{StaticResource SwatchButtonStyle}" Click="ColorSwatch_Click" ToolTip="Blanco cálido (brillo máximo real)"/>
                                         <Button Tag="TEMP:6500" Background="#EAF4FF" Style="{StaticResource SwatchButtonStyle}" Click="ColorSwatch_Click" ToolTip="Blanco frío (brillo máximo real)"/>
-                                        <Button Tag="#FF6B6B" Background="#FF6B6B" Style="{StaticResource SwatchButtonStyle}" Click="ColorSwatch_Click"/>
-                                        <Button Tag="#FFA500" Background="#FFA500" Style="{StaticResource SwatchButtonStyle}" Click="ColorSwatch_Click"/>
+                                        <Button Tag="#FF3F3F" Background="#FF3F3F" Style="{StaticResource SwatchButtonStyle}" Click="ColorSwatch_Click"/>
+                                        <Button Tag="#FF6F60" Background="#FF6F60" Style="{StaticResource SwatchButtonStyle}" Click="ColorSwatch_Click"/>
                                         <Button Tag="#FFD93D" Background="#FFD93D" Style="{StaticResource SwatchButtonStyle}" Click="ColorSwatch_Click"/>
                                         <Button Tag="#6BCB77" Background="#6BCB77" Style="{StaticResource SwatchButtonStyle}" Click="ColorSwatch_Click"/>
                                         <Button Tag="#4D96FF" Background="#4D96FF" Style="{StaticResource SwatchButtonStyle}" Click="ColorSwatch_Click"/>
