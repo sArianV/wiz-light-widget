@@ -1051,17 +1051,68 @@ public partial class MainWindow : Window
         popup.IsOpen = opening;
         if (!opening) return;
 
-        // Al abrir, ubicar el circulito en el color que el foco tiene ahora en vez de
-        // dejarlo siempre en la esquina superior izquierda.
+        // Al abrir, ubicar el circulito y el hexa en el color que el foco tiene ahora en vez de
+        // dejar el circulito siempre en la esquina superior izquierda.
         if (fe.DataContext is not BulbViewModel bulb) return;
+        if (fe.FindName("HexColorBox") is TextBox hexBox) SetHexBoxText(hexBox, bulb.Color);
         if (fe.FindName("ColorPickerCanvas") is not Canvas canvas) return;
         if (fe.FindName("ColorPickerThumb") is not Ellipse thumb) return;
 
-        var (hue, saturation) = RgbToHueSaturation(bulb.Color.R, bulb.Color.G, bulb.Color.B);
+        MoveThumbToColor(canvas, thumb, bulb.Color);
+    }
+
+    private static void MoveThumbToColor(Canvas canvas, Ellipse thumb, Color color)
+    {
+        var (hue, saturation) = RgbToHueSaturation(color.R, color.G, color.B);
         double x = hue / 360.0 * canvas.Width;
         double y = saturation * canvas.Height;
         Canvas.SetLeft(thumb, x - thumb.Width / 2);
         Canvas.SetTop(thumb, y - thumb.Height / 2);
+    }
+
+    // ----- Campo hexadecimal debajo del selector -----
+
+    // Evita que escribir el campo desde el código (al abrir o al arrastrar) cuente como
+    // un cambio del usuario y reenvíe el color al foco.
+    private bool _updatingHexBox;
+
+    private void SetHexBoxText(TextBox box, Color color)
+    {
+        _updatingHexBox = true;
+        box.Text = $"#{color.R:X2}{color.G:X2}{color.B:X2}";
+        box.Foreground = Brushes.WhiteSmoke;
+        _updatingHexBox = false;
+    }
+
+    private async void HexColorBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_updatingHexBox) return;
+        if (sender is not TextBox box) return;
+        if (box.DataContext is not BulbViewModel bulb) return;
+
+        var text = box.Text.Trim();
+        var digits = text.StartsWith('#') ? text[1..] : text;
+        bool onlyHex = digits.All(Uri.IsHexDigit);
+        box.Foreground = onlyHex ? Brushes.WhiteSmoke : Brushes.Tomato;
+
+        // Se aplica solo cuando están los 6 dígitos completos (RRGGBB).
+        if (!onlyHex || digits.Length != 6) return;
+
+        var color = (Color)ColorConverter.ConvertFromString("#" + digits)!;
+        bulb.Color = color;
+        bulb.IsOn = true;
+
+        if (box.FindName("ColorPickerCanvas") is Canvas canvas && box.FindName("ColorPickerThumb") is Ellipse thumb)
+            MoveThumbToColor(canvas, thumb, color);
+
+        // Un arrastre reciente en el selector no debe pisar el color escrito.
+        if (_colorDebounce.TryGetValue(bulb.Ip, out var timer)) timer.Stop();
+
+        // RGB exacto, igual que los círculos predeterminados.
+        try { await _control.SetColorAsync(bulb.Ip, color.R, color.G, color.B); }
+        catch { /* offline bulb, ignore */ }
+
+        UpdateAggregatePowerIcon();
     }
 
     // ----- Selector de color 2D (tono horizontal, mezcla con blanco vertical, como la app oficial) -----
@@ -1117,6 +1168,8 @@ public partial class MainWindow : Window
             Canvas.SetLeft(thumb, x - thumb.Width / 2);
             Canvas.SetTop(thumb, y - thumb.Height / 2);
         }
+
+        if (canvas.FindName("HexColorBox") is TextBox hexBox) SetHexBoxText(hexBox, bulb.Color);
 
         DebounceColorSend(bulb, hue, saturation, r, g, b);
     }
