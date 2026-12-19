@@ -22,8 +22,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
+import org.json.JSONObject
 
-// Widget "Focos": un AdapterViewFlipper muestra la tarjeta de un foco por vez y las flechas
+// Widget "Carrusel": un AdapterViewFlipper muestra la tarjeta de un foco por vez y las flechas
 // pasan al anterior o al siguiente con una animación vertical. Usa RemoteViews directo (Glance
 // no tiene flipper) para manejar las tarjetas y sus toques a mano.
 
@@ -59,73 +61,127 @@ data class BulbListItem(
 
 /**
  * Focos que muestra la lista. Se buscan en la red solo cuando hace falta (al agregar el
- * widget, en la actualización periódica o al tocar "buscar"); los toques actualizan esta copia
- * directamente para que la tarjeta cambie al instante.
+ * widget, en la actualización periódica, al tocar "buscar" o si lo último que se sabe ya es
+ * viejo); los toques actualizan esta copia directamente para que la tarjeta cambie al instante.
+ *
+ * La lista también se guarda en disco: Android cierra la app seguido para liberar memoria y el
+ * widget sigue en pantalla, así que un toque suele llegar a un proceso recién arrancado que
+ * tiene que saber qué focos se están mostrando.
  */
 object BulbListData {
-    @Volatile var items: List<BulbListItem> = emptyList()
-        private set
+    /** Pasado este tiempo, un toque además vuelve a consultar el estado real de los focos. */
+    private const val STALE_MS = 5 * 60 * 1000L
+    private const val KEY_ITEMS = "items"
+    private const val KEY_SCANNED_AT = "scanned_at"
 
-    @Volatile private var needsScan = true
+    /** Protege [cached]. Es aparte del de la búsqueda para que leer la lista nunca espere a la red. */
+    private val lock = Any()
+    private var cached: List<BulbListItem>? = null
+
+    @Volatile private var needsScan = false
 
     fun requestScan() {
         needsScan = true
     }
 
+    fun items(context: Context): List<BulbListItem> = synchronized(lock) {
+        cached ?: read(context).also { cached = it }
+    }
+
+    fun find(context: Context, mac: String) = items(context).firstOrNull { it.mac == mac }
+
+    fun update(context: Context, mac: String, change: (BulbListItem) -> BulbListItem) = synchronized(lock) {
+        store(context, items(context).map { if (it.mac == mac) change(it) else it })
+    }
+
+    fun isStale(context: Context): Boolean {
+        val age = System.currentTimeMillis() - prefs(context).getLong(KEY_SCANNED_AT, 0)
+        return needsScan || items(context).isEmpty() || age !in 0..STALE_MS
+    }
+
+    /** False hasta la primera búsqueda: ahí todavía no se sabe si hay focos. */
+    fun wasScanned(context: Context) = prefs(context).contains(KEY_SCANNED_AT)
+
     /**
-     * Se llama desde el hilo del adaptador, que puede bloquearse mientras busca. Sincronizado
-     * porque los dos tarjeteros piden datos a la vez: el segundo espera y usa la misma búsqueda.
+     * Busca los focos si se pidió, si no se conoce ninguno o si los datos son viejos, y devuelve
+     * si hizo la búsqueda. Bloquea mientras busca, así que va en un hilo de fondo. Sincronizado
+     * para que varios toques seguidos compartan una sola búsqueda.
      */
     @Synchronized
-    fun loadIfNeeded(context: Context) {
-        if (!needsScan && items.isNotEmpty()) return
+    fun refreshIfStale(context: Context): Boolean {
+        if (!isStale(context)) return false
+        val before = items(context)
         needsScan = false
-        val store = context.wizApp.bulbStore
+        val order = context.wizApp.bulbStore
         val found = runBlocking {
             runCatching { QuickActions.discoverAll(context) }.getOrDefault(emptyList())
         }
-        items = found
-            .sortedBy { store.getOrder(it.mac, Int.MAX_VALUE) }
-            .map { BulbListItem(it.mac, it.ip, BulbWidgetState.nameOf(context, it.mac), it.isOn, it.brightness, it.displayColor()) }
+        synchronized(lock) {
+            val now = items(context)
+            val fresh = found
+                .sortedBy { order.getOrder(it.mac, Int.MAX_VALUE) }
+                .map { bulb ->
+                    val name = BulbWidgetState.nameOf(context, bulb.mac)
+                    // Si se tocó el foco durante la búsqueda, vale el toque y no lo que reportó antes.
+                    val touched = now.firstOrNull { it.mac == bulb.mac }
+                        ?.takeIf { it != before.firstOrNull { old -> old.mac == bulb.mac } }
+                    touched?.copy(ip = bulb.ip, name = name)
+                        ?: BulbListItem(bulb.mac, bulb.ip, name, bulb.isOn, bulb.brightness, bulb.displayColor())
+                }
+            store(context, fresh)
+            prefs(context).edit().putLong(KEY_SCANNED_AT, System.currentTimeMillis()).apply()
+        }
+        return true
     }
 
-    fun find(mac: String) = items.firstOrNull { it.mac == mac }
-
-    fun update(mac: String, change: (BulbListItem) -> BulbListItem) {
-        items = items.map { if (it.mac == mac) change(it) else it }
+    private fun store(context: Context, items: List<BulbListItem>) {
+        cached = items
+        val json = JSONArray()
+        for (it in items) {
+            json.put(
+                JSONObject().put("mac", it.mac).put("ip", it.ip).put("name", it.name)
+                    .put("on", it.isOn).put("brightness", it.brightness).put("color", it.color),
+            )
+        }
+        prefs(context).edit().putString(KEY_ITEMS, json.toString()).apply()
     }
+
+    private fun read(context: Context): List<BulbListItem> = runCatching {
+        val json = JSONArray(prefs(context).getString(KEY_ITEMS, null) ?: "[]")
+        List(json.length()) { i ->
+            val o = json.getJSONObject(i)
+            BulbListItem(
+                o.getString("mac"), o.getString("ip"), o.getString("name"),
+                o.getBoolean("on"), o.getInt("brightness"), o.getInt("color"),
+            )
+        }
+    }.getOrDefault(emptyList())
+
+    private fun prefs(context: Context) = context.getSharedPreferences("focos_lista", Context.MODE_PRIVATE)
 }
 
 class BulbListWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
         BulbListData.requestScan()
-        for (id in appWidgetIds) manager.updateAppWidget(id, frame(context, id, shownIndex(context, id)))
+        for (id in appWidgetIds) show(context, manager, id)
         // La actualización cada 30 min despierta al teléfono aunque tenga la pantalla apagada.
-        // Ahí nadie ve el widget: solo queda marcado que hay que buscar, y la búsqueda se hace
-        // la próxima vez que el launcher pida las tarjetas o con el siguiente toque.
+        // Ahí nadie ve el widget: no se busca, y el siguiente toque actualiza los datos.
         if (!context.getSystemService(PowerManager::class.java).isInteractive) return
-        manager.notifyAppWidgetViewDataChanged(appWidgetIds, R.id.flipper)
-        manager.notifyAppWidgetViewDataChanged(appWidgetIds, R.id.flipper_up)
+        inBackground { refreshIfStale(context) }
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-        for (id in appWidgetIds) prefs.remove(indexKey(id))
+        for (id in appWidgetIds) prefs.remove(indexKey(id)).remove(upKey(id))
         prefs.apply()
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         when (intent.action) {
-            ACTION_CONTROL -> {
-                val pending = goAsync()
-                CoroutineScope(Dispatchers.IO).launch {
-                    try {
-                        handle(context, intent)
-                    } finally {
-                        pending.finish()
-                    }
-                }
+            ACTION_CONTROL -> inBackground {
+                handle(context, intent)
+                refreshIfStale(context)
             }
 
             // Las flechas cambian la tarjeta visible. La app recuerda cuál se muestra y redibuja
@@ -133,27 +189,46 @@ class BulbListWidgetProvider : AppWidgetProvider() {
             // actualización parcial.
             ACTION_PREV, ACTION_NEXT -> {
                 val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
-                val count = BulbListData.items.size
-                if (id == AppWidgetManager.INVALID_APPWIDGET_ID || count == 0) return
+                if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return
+                // Primero se mueve la tarjeta con lo que ya se sabe; la red, si hace falta, después.
+                if (BulbListData.isStale(context)) inBackground { refreshIfStale(context) }
+                val count = BulbListData.items(context).size
+                if (count == 0) return
                 // Sin vuelta: en el primer foco ▲ no hace nada, y en el último tampoco ▼.
                 val step = if (intent.action == ACTION_NEXT) 1 else -1
                 val current = shownIndex(context, id)
                 val index = (current + step).coerceIn(0, count - 1)
                 if (index == current) return
-                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(indexKey(id), index).apply()
-                AppWidgetManager.getInstance(context).updateAppWidget(id, frame(context, id, index, up = step < 0))
+                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                    .putInt(indexKey(id), index).putBoolean(upKey(id), step < 0).apply()
+                show(context, AppWidgetManager.getInstance(context), id)
             }
         }
     }
 
+    private fun inBackground(block: suspend () -> Unit) {
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                block()
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+
+    /** Vuelve a buscar los focos si lo que se muestra es viejo, y redibuja las tarjetas. */
+    private fun refreshIfStale(context: Context) {
+        if (BulbListData.refreshIfStale(context)) redraw(context)
+    }
+
     private suspend fun handle(context: Context, intent: Intent) {
         if (intent.getStringExtra(EXTRA_KIND) == KIND_REFRESH) {
-            BulbListData.requestScan()
-            notifyAll(context)
+            BulbListData.requestScan() // Lo busca refreshIfStale.
             return
         }
         val mac = intent.getStringExtra(EXTRA_MAC) ?: return
-        val item = BulbListData.find(mac) ?: return
+        val item = BulbListData.find(context, mac) ?: return
         val value = intent.getIntExtra(EXTRA_VALUE, 0)
         val control = context.wizApp.control
 
@@ -163,12 +238,12 @@ class BulbListWidgetProvider : AppWidgetProvider() {
                     // Se consulta el estado real por si se cambió desde otro lado.
                     val isOn = control.getPilot(item.ip, 600)?.isOn ?: item.isOn
                     control.setPower(item.ip, !isOn)
-                    BulbListData.update(mac) { it.copy(isOn = !isOn) }
+                    BulbListData.update(context, mac) { it.copy(isOn = !isOn) }
                 }
 
                 KIND_BRIGHTNESS -> {
                     control.setBrightness(item.ip, value)
-                    BulbListData.update(mac) { it.copy(isOn = true, brightness = value) }
+                    BulbListData.update(context, mac) { it.copy(isOn = true, brightness = value) }
                 }
 
                 KIND_SWATCH -> {
@@ -179,11 +254,11 @@ class BulbListWidgetProvider : AppWidgetProvider() {
                             item.ip, ColorMath.red(swatch.color), ColorMath.green(swatch.color), ColorMath.blue(swatch.color),
                         )
                     }
-                    BulbListData.update(mac) { it.copy(isOn = true, color = swatch.color) }
+                    BulbListData.update(context, mac) { it.copy(isOn = true, color = swatch.color) }
                 }
             }
         }
-        notifyAll(context)
+        redraw(context)
     }
 
     companion object {
@@ -202,32 +277,42 @@ class BulbListWidgetProvider : AppWidgetProvider() {
 
         private fun indexKey(appWidgetId: Int) = "shown_$appWidgetId"
 
+        /** Si el último movimiento fue hacia arriba (▲), o sea qué tarjetero quedó visible. */
+        private fun upKey(appWidgetId: Int) = "up_$appWidgetId"
+
         /** Tarjeta que muestra cada widget (se ajusta si cambió la cantidad de focos). */
         private fun shownIndex(context: Context, appWidgetId: Int): Int {
             val stored = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(indexKey(appWidgetId), 0)
-            val count = BulbListData.items.size
+            val count = BulbListData.items(context).size
             return if (count == 0) 0 else stored.coerceIn(0, count - 1)
         }
 
-        fun notifyAll(context: Context) {
+        /**
+         * Muestra los datos actuales en todos los widgets. La tarjeta visible sigue siendo la
+         * misma, así que no se repite la animación.
+         */
+        private fun redraw(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, BulbListWidgetProvider::class.java))
+            for (id in ids) show(context, manager, id)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) return // Las tarjetas ya van incluidas.
             manager.notifyAppWidgetViewDataChanged(ids, R.id.flipper)
             manager.notifyAppWidgetViewDataChanged(ids, R.id.flipper_up)
         }
 
+        /** Sincronizado para que un dibujo armado con datos anteriores nunca llegue último. */
+        @Synchronized
+        private fun show(context: Context, manager: AppWidgetManager, appWidgetId: Int) =
+            manager.updateAppWidget(appWidgetId, frame(context, appWidgetId))
+
         /**
-         * Arma el widget mostrando la tarjeta [shown]. [up] elige el tarjetero que anima hacia
-         * abajo (▲); si no, el que anima hacia arriba (▼). Los dos reciben siempre el mismo
-         * índice, así el que aparece parte de la tarjeta que se estaba viendo.
+         * Arma el widget en la tarjeta guardada, con el tarjetero que anima hacia abajo si el
+         * último toque fue ▲ o el que anima hacia arriba si fue ▼. Los dos reciben siempre el
+         * mismo índice, así el que aparece parte de la tarjeta que se estaba viendo.
          */
-        @Suppress("DEPRECATION") // setRemoteAdapter(Intent) sigue funcionando y es lo que admite API 26.
-        private fun frame(context: Context, appWidgetId: Int, shown: Int, up: Boolean = false): RemoteViews {
-            // Un adaptador por tarjetero: el dato de la URI distingue los dos.
-            fun adapter(slot: String) = Intent(context, BulbListWidgetService::class.java)
-                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-                .putExtra("slot", slot)
-                .also { it.data = Uri.parse(it.toUri(Intent.URI_INTENT_SCHEME)) }
+        private fun frame(context: Context, appWidgetId: Int): RemoteViews {
+            val shown = shownIndex(context, appWidgetId)
+            val up = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(upKey(appWidgetId), false)
 
             // Plantilla para los toques dentro de las tarjetas; cada botón completa los extras.
             val mutable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
@@ -250,7 +335,7 @@ class BulbListWidgetProvider : AppWidgetProvider() {
                 setViewVisibility(R.id.flipper, if (up) View.GONE else View.VISIBLE)
                 setViewVisibility(R.id.flipper_up, if (up) View.VISIBLE else View.GONE)
                 for ((viewId, slot) in listOf(R.id.flipper to "down", R.id.flipper_up to "up")) {
-                    setRemoteAdapter(viewId, adapter(slot))
+                    setCards(context, viewId, slot, appWidgetId)
                     setPendingIntentTemplate(viewId, template)
                     setDisplayedChild(viewId, shown)
                 }
@@ -258,14 +343,40 @@ class BulbListWidgetProvider : AppWidgetProvider() {
                 setOnClickPendingIntent(R.id.next, arrow(ACTION_NEXT, 3))
                 // La flecha que ya no lleva a ningún lado se ve apagada. Si todavía no se
                 // buscaron los focos (last = -1), ▼ queda encendida hasta saber cuántos hay.
-                val last = BulbListData.items.size - 1
+                val last = BulbListData.items(context).size - 1
                 setInt(R.id.prev, "setImageAlpha", if (shown > 0) 255 else 70)
                 setInt(R.id.next, "setImageAlpha", if (last < 0 || shown < last) 255 else 70)
+            }
+        }
+
+        /**
+         * Desde Android 12 las tarjetas viajan dentro del widget: todo cambia junto y no hace
+         * falta que el launcher se conecte a la app, que suele estar cerrada. En versiones
+         * anteriores el launcher las pide a [BulbListWidgetService].
+         */
+        @Suppress("DEPRECATION") // setRemoteAdapter(Intent) es lo que admite API 26.
+        private fun RemoteViews.setCards(context: Context, viewId: Int, slot: String, appWidgetId: Int) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val cards = RemoteViews.RemoteCollectionItems.Builder()
+                    .setHasStableIds(true)
+                    .setViewTypeCount(BulbCards.VIEW_TYPES)
+                val items = BulbListData.items(context)
+                for (i in 0 until BulbCards.count(items)) {
+                    cards.addItem(BulbCards.id(items, i), BulbCards.view(context, items, i))
+                }
+                setRemoteAdapter(viewId, cards.build())
+            } else {
+                // Un adaptador por tarjetero: el dato de la URI distingue los dos.
+                val intent = Intent(context, BulbListWidgetService::class.java)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                    .putExtra("slot", slot)
+                setRemoteAdapter(viewId, intent.also { it.data = Uri.parse(it.toUri(Intent.URI_INTENT_SCHEME)) })
             }
         }
     }
 }
 
+/** Entrega las tarjetas al launcher en Android 11 y anteriores. */
 class BulbListWidgetService : RemoteViewsService() {
     override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = BulbListFactory(applicationContext)
 }
@@ -276,22 +387,44 @@ private class BulbListFactory(private val context: Context) : RemoteViewsService
     override fun onCreate() {}
 
     override fun onDataSetChanged() {
-        BulbListData.loadIfNeeded(context)
-        items = BulbListData.items
+        items = BulbListData.items(context)
     }
 
     override fun onDestroy() {}
 
-    // Sin focos se muestra una sola tarjeta de aviso, con un botón para buscar de nuevo.
-    override fun getCount() = if (items.isEmpty()) 1 else items.size
+    override fun getCount() = BulbCards.count(items)
 
-    override fun getViewAt(position: Int): RemoteViews {
+    override fun getViewAt(position: Int): RemoteViews = BulbCards.view(context, items, position)
+
+    override fun getLoadingView(): RemoteViews = BulbCards.loading(context)
+
+    override fun getViewTypeCount() = BulbCards.VIEW_TYPES
+
+    override fun getItemId(position: Int) = BulbCards.id(items, position)
+
+    override fun hasStableIds() = true
+}
+
+/** Dibuja las tarjetas: una por foco o, si no hay focos, una sola de aviso. */
+private object BulbCards {
+    /** Tarjeta de foco, aviso de que no hay focos y "cargando". */
+    const val VIEW_TYPES = 3
+
+    fun count(items: List<BulbListItem>) = if (items.isEmpty()) 1 else items.size
+
+    fun id(items: List<BulbListItem>, position: Int) = items.getOrNull(position)?.mac?.hashCode()?.toLong() ?: -1L
+
+    fun loading(context: Context) = RemoteViews(context.packageName, R.layout.bulb_list_widget_loading)
+
+    fun view(context: Context, items: List<BulbListItem>, position: Int): RemoteViews {
         if (items.isEmpty()) {
+            if (!BulbListData.wasScanned(context)) return loading(context)
+            // Aviso con un botón para buscar de nuevo.
             return RemoteViews(context.packageName, R.layout.bulb_list_widget_empty).apply {
                 setOnClickFillInIntent(R.id.scan_button, fillIn("", BulbListWidgetProvider.KIND_REFRESH))
             }
         }
-        val item = items.getOrNull(position) ?: return getLoadingView()
+        val item = items.getOrNull(position) ?: return loading(context)
         return RemoteViews(context.packageName, R.layout.bulb_list_widget_item).apply {
             setTextViewText(R.id.name, item.name)
             setTextViewText(R.id.ip, item.ip)
@@ -322,12 +455,4 @@ private class BulbListFactory(private val context: Context) : RemoteViewsService
         .putExtra(BulbListWidgetProvider.EXTRA_MAC, mac)
         .putExtra(BulbListWidgetProvider.EXTRA_KIND, kind)
         .putExtra(BulbListWidgetProvider.EXTRA_VALUE, value)
-
-    override fun getLoadingView(): RemoteViews = RemoteViews(context.packageName, R.layout.bulb_list_widget_loading)
-
-    override fun getViewTypeCount() = 2
-
-    override fun getItemId(position: Int) = items.getOrNull(position)?.mac?.hashCode()?.toLong() ?: -1L
-
-    override fun hasStableIds() = true
 }
