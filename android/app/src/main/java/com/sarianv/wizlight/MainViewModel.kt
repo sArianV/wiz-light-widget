@@ -3,6 +3,7 @@ package com.sarianv.wizlight
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.sarianv.wizlight.data.InstallResult
 import com.sarianv.wizlight.data.Scene
 import com.sarianv.wizlight.data.SceneBulb
 import com.sarianv.wizlight.data.UpdateInfo
@@ -29,6 +30,7 @@ sealed interface UpdateUiState {
     data object UpToDate : UpdateUiState
     data class Available(val info: UpdateInfo) : UpdateUiState
     data class Downloading(val info: UpdateInfo, val progress: Float) : UpdateUiState
+    data class Installing(val info: UpdateInfo) : UpdateUiState
     data class NeedsInstallPermission(val info: UpdateInfo) : UpdateUiState
     data class Failed(val message: String) : UpdateUiState
 }
@@ -290,8 +292,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // ----- Actualizaciones -----
 
+    init {
+        // Si la instalación se cancela o falla, la app sigue abierta y lo muestra; si sale bien,
+        // Android cierra la app para reemplazarla.
+        viewModelScope.launch {
+            app.updates.installResults.collect { result ->
+                _update.value = when (result) {
+                    InstallResult.Cancelled -> UpdateUiState.Idle
+                    is InstallResult.Failed -> UpdateUiState.Failed(result.message)
+                }
+            }
+        }
+    }
+
     fun checkForUpdates() {
-        if (_update.value is UpdateUiState.Checking || _update.value is UpdateUiState.Downloading) return
+        val busy = _update.value
+        if (busy is UpdateUiState.Checking || busy is UpdateUiState.Downloading || busy is UpdateUiState.Installing) return
         _update.value = UpdateUiState.Checking
         viewModelScope.launch {
             val info = app.updates.check()
@@ -302,13 +318,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun downloadAndInstall(info: UpdateInfo) {
         _update.value = UpdateUiState.Downloading(info, 0f)
         viewModelScope.launch {
-            try {
-                val apk = app.updates.download(info) { progress ->
+            val apk = try {
+                app.updates.download(info) { progress ->
                     _update.value = UpdateUiState.Downloading(info, progress)
                 }
-                _update.value = if (app.updates.install(apk)) UpdateUiState.Idle else UpdateUiState.NeedsInstallPermission(info)
             } catch (e: Exception) {
                 _update.value = UpdateUiState.Failed("No se pudo descargar la actualización: ${e.message}")
+                return@launch
+            }
+            _update.value = UpdateUiState.Installing(info)
+            _update.value = try {
+                if (app.updates.install(apk)) UpdateUiState.Installing(info) else UpdateUiState.NeedsInstallPermission(info)
+            } catch (e: Exception) {
+                UpdateUiState.Failed("No se pudo instalar la actualización: ${e.message}")
             }
         }
     }

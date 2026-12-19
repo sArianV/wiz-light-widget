@@ -382,6 +382,18 @@ private fun UpdateDialogs(state: UpdateUiState, vm: MainViewModel) {
             confirmButton = { TextButton(onClick = { vm.downloadAndInstall(state.info) }) { Text("Descargar", color = WizColors.Accent) } },
             dismissButton = { TextButton(onClick = vm::dismissUpdate) { Text("Ahora no", color = WizColors.TextMuted) } },
         )
+        is UpdateUiState.Installing -> AlertDialog(
+            onDismissRequest = {},
+            containerColor = WizColors.Popup,
+            title = { Text("Instalando ${state.info.version}…") },
+            text = {
+                Column {
+                    Text("La app se va a cerrar unos segundos y se vuelve a abrir actualizada.")
+                    LinearProgressIndicator(color = WizColors.Accent, modifier = Modifier.fillMaxWidth().padding(top = 16.dp))
+                }
+            },
+            confirmButton = {},
+        )
         is UpdateUiState.Downloading -> AlertDialog(
             onDismissRequest = {},
             containerColor = WizColors.Popup,
