@@ -87,9 +87,10 @@ class UpdateChecker(context: Context) {
     val installResults = MutableSharedFlow<InstallResult>(extraBufferCapacity = 1)
 
     /**
-     * Instala el APK con PackageInstaller. Desde Android 12 pide hacerlo sin confirmación: el
-     * sistema lo permite si la versión instalada la instaló esta misma app; si no (por ejemplo,
-     * la primera vez), muestra el instalador de siempre y [UpdateInstallReceiver] lo abre.
+     * Instala el APK con PackageInstaller: Android muestra solo su aviso de confirmación
+     * ("¿Actualizar esta app?"), que [UpdateInstallReceiver] abre. La confirmación es a
+     * propósito: sin una pantalla del instalador abierta, Play Protect no puede mostrar su
+     * aviso para apps que no vienen de Play Store y la instalación queda trabada.
      * Si falta el permiso de "apps desconocidas", abre ese ajuste y devuelve false.
      */
     suspend fun install(apk: File): Boolean = withContext(Dispatchers.IO) {
@@ -106,7 +107,7 @@ class UpdateChecker(context: Context) {
             setAppPackageName(appContext.packageName)
             setSize(apk.length())
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+                setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED)
             }
         }
         val sessionId = installer.createSession(params)
@@ -210,7 +211,7 @@ class UpdateInstallReceiver : BroadcastReceiver() {
             UpdateChecker.ACTION_INSTALL_STATUS -> when (
                 val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
             ) {
-                // Android no permitió instalar sin preguntar: se abre su pantalla de confirmación.
+                // Se abre el aviso de confirmación de Android.
                 PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                     val confirm = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)
                     if (confirm != null) context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

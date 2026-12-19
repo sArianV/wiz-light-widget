@@ -388,11 +388,12 @@ private fun UpdateDialogs(state: UpdateUiState, vm: MainViewModel) {
             title = { Text("Instalando ${state.info.version}…") },
             text = {
                 Column {
-                    Text("La app se va a cerrar unos segundos y se vuelve a abrir actualizada.")
+                    Text("Tocá \"Actualizar\" en el aviso de Android. La app se cierra unos segundos y se vuelve a abrir actualizada.")
                     LinearProgressIndicator(color = WizColors.Accent, modifier = Modifier.fillMaxWidth().padding(top = 16.dp))
                 }
             },
             confirmButton = {},
+            dismissButton = { TextButton(onClick = vm::dismissUpdate) { Text("Cerrar", color = WizColors.TextMuted) } },
         )
         is UpdateUiState.Downloading -> AlertDialog(
             onDismissRequest = {},

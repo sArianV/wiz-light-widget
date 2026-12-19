@@ -326,11 +326,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _update.value = UpdateUiState.Failed("No se pudo descargar la actualización: ${e.message}")
                 return@launch
             }
-            _update.value = UpdateUiState.Installing(info)
+            val installing = UpdateUiState.Installing(info)
+            _update.value = installing
             _update.value = try {
-                if (app.updates.install(apk)) UpdateUiState.Installing(info) else UpdateUiState.NeedsInstallPermission(info)
+                if (app.updates.install(apk)) installing else UpdateUiState.NeedsInstallPermission(info)
             } catch (e: Exception) {
                 UpdateUiState.Failed("No se pudo instalar la actualización: ${e.message}")
+            }
+            // Si Android no termina ni avisa nada en un rato, no dejar el cartel trabado.
+            delay(INSTALL_TIMEOUT_MS)
+            if (_update.value === installing) {
+                _update.value = UpdateUiState.Failed(
+                    "Android no terminó de instalar la ${info.version}. Puede que siga en curso; si no, probá de nuevo más tarde.",
+                )
             }
         }
     }
@@ -340,6 +348,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private companion object {
+        const val INSTALL_TIMEOUT_MS = 90_000L
+
         // Por debajo de este umbral el color queda tan cerca del blanco que conviene mandar el
         // canal nativo de blanco en vez de RGB mezclado.
         const val WHITE_THRESHOLD = 0.12
