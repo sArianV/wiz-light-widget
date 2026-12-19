@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Foco: bulbo + base, centrado dentro de la zona segura (66dp centrales) -->
+    <path
+        android:fillColor="#FFC857"
+        android:pathData="M54,38m-14,0a14,14 0,1 1,28 0a14,14 0,1 1,-28 0" />
+    <path
+        android:fillColor="#FFC857"
+        android:pathData="M47,48h14v8h-14z" />
+    <path
+        android:fillColor="#FFC857"
+        android:pathData="M46,58h16v3h-16z M48,63h12v3h-12z M50,68h8v2.5h-8z" />
+</vector>

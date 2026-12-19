@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Luces WiZ</string>
+    <string name="tile_label">Luces</string>
+    <string name="widget_description">Encender y apagar, brillo y blancos de tus focos favoritos</string>
+</resources>
