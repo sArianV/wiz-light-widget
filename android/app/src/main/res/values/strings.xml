@@ -3,4 +3,6 @@
     <string name="app_name">Luces WiZ</string>
     <string name="tile_label">Luces</string>
     <string name="widget_description">Encender y apagar, brillo y blancos de tus focos favoritos</string>
+    <string name="scenes_widget_label">Escenas</string>
+    <string name="scenes_widget_description">Aplicá tus escenas guardadas con un toque</string>
 </resources>

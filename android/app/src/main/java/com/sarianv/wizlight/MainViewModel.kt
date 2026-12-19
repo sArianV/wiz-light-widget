@@ -11,6 +11,7 @@ import com.sarianv.wizlight.model.ColorMath
 import com.sarianv.wizlight.model.Swatch
 import com.sarianv.wizlight.model.Swatches
 import com.sarianv.wizlight.model.displayColor
+import com.sarianv.wizlight.quick.ScenesWidget
 import com.sarianv.wizlight.wiz.WizBulbState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -239,16 +240,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // ----- Escenas -----
 
-    fun saveScene(name: String) {
+    /** Guarda el estado actual de los focos elegidos; al aplicar la escena, solo cambian esos. */
+    fun saveScene(name: String, macs: Set<String>) {
         val clean = name.trim()
-        if (clean.isEmpty()) return
+        if (clean.isEmpty() || macs.isEmpty()) return
         val scene = Scene(
             clean,
-            _bulbs.value.map {
+            _bulbs.value.filter { it.mac in macs }.map {
                 SceneBulb(it.mac, it.isOn, it.brightness, ColorMath.red(it.color), ColorMath.green(it.color), ColorMath.blue(it.color))
             },
         )
         _scenes.value = sceneStore.addOrUpdate(scene)
+        refreshScenesWidget()
         _status.value = "Escena \"$clean\" guardada."
     }
 
@@ -256,11 +259,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val clean = newName.trim()
         if (clean.isEmpty()) return
         _scenes.value = sceneStore.rename(oldName, clean)
+        refreshScenesWidget()
         _status.value = "Escena renombrada a \"$clean\"."
     }
 
     fun deleteScene(name: String) {
         _scenes.value = sceneStore.remove(name)
+        refreshScenesWidget()
+    }
+
+    private fun refreshScenesWidget() {
+        viewModelScope.launch { runCatching { ScenesWidget.refresh(app) } }
     }
 
     fun applyScene(name: String) {

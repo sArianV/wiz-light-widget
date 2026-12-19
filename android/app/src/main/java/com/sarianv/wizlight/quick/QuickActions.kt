@@ -15,13 +15,45 @@ enum class QuickAction { Power, BrightDown, BrightUp, WarmWhite, CoolWhite }
  * No dependen de la pantalla: buscan los focos en el momento para tener su estado real.
  */
 object QuickActions {
-    /** Estado actual de los focos objetivo (favoritos, o todos si no hay favoritos). */
-    suspend fun targets(context: Context): List<WizBulbState> {
+    /** Busca los focos en la red y guarda sus IPs para que la próxima búsqueda sea más rápida. */
+    private suspend fun discoverAll(context: Context): List<WizBulbState> {
         val app = context.wizApp
         val found = app.discovery.discover(1500, app.bulbStore.knownIps())
         app.bulbStore.setLastIps(found.associate { it.mac to it.ip })
+        return found
+    }
 
+    /** Estado actual de los focos objetivo (favoritos, o todos si no hay favoritos). */
+    suspend fun targets(context: Context): List<WizBulbState> {
+        val app = context.wizApp
+        val found = discoverAll(context)
         return if (app.bulbStore.hasFavorites()) found.filter { app.bulbStore.isFavorite(it.mac) } else found
+    }
+
+    /**
+     * Aplica una escena guardada a los focos que estén en la red, igual que desde la app.
+     * Devuelve cuántos focos de la escena se encontraron.
+     */
+    suspend fun applyScene(context: Context, sceneName: String): Int {
+        val app = context.wizApp
+        val scene = app.sceneStore.all().firstOrNull { it.name == sceneName } ?: return 0
+        val byMac = discoverAll(context).associateBy { it.mac }
+        val entries = scene.bulbs.mapNotNull { entry -> byMac[entry.mac]?.let { entry to it.ip } }
+
+        coroutineScope {
+            entries.map { (entry, ip) ->
+                async {
+                    runCatching {
+                        if (entry.isOn) {
+                            app.control.setColorAndBrightness(ip, entry.r, entry.g, entry.b, entry.brightness)
+                        } else {
+                            app.control.setPower(ip, false)
+                        }
+                    }
+                }
+            }.awaitAll()
+        }
+        return entries.size
     }
 
     /** Ejecuta la acción y devuelve true si había algún foco al que mandársela. */

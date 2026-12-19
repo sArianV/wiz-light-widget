@@ -1,5 +1,8 @@
 package com.sarianv.wizlight.data
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -18,6 +21,15 @@ data class Scene(val name: String, val bulbs: List<SceneBulb>)
 /** Escenas (foto del estado de todos los focos) en scenes.json, mismo esquema que el escritorio. */
 class SceneStore(private val file: File) {
     private var scenes: List<Scene> = emptyList()
+        set(value) {
+            field = value
+            _flow.value = value
+        }
+
+    private val _flow = MutableStateFlow<List<Scene>>(emptyList())
+
+    /** Lista de escenas que se actualiza sola; la usa el widget de escenas. */
+    val flow: StateFlow<List<Scene>> = _flow.asStateFlow()
 
     init {
         load()

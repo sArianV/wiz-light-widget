@@ -10,8 +10,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -48,6 +54,7 @@ import com.sarianv.wizlight.BuildConfig
 import com.sarianv.wizlight.MainViewModel
 import com.sarianv.wizlight.UpdateUiState
 import com.sarianv.wizlight.data.Scene
+import com.sarianv.wizlight.model.Bulb
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -169,6 +176,7 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
     if (showScenes) {
         ScenesSheet(
             scenes = scenes,
+            bulbs = bulbs,
             onDismiss = { showScenes = false },
             onApply = { vm.applyScene(it); showScenes = false },
             onSave = vm::saveScene,
@@ -198,9 +206,10 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
 @Composable
 private fun ScenesSheet(
     scenes: List<Scene>,
+    bulbs: List<Bulb>,
     onDismiss: () -> Unit,
     onApply: (String) -> Unit,
-    onSave: (String) -> Unit,
+    onSave: (String, Set<String>) -> Unit,
     onRename: (String, String) -> Unit,
     onDelete: (String) -> Unit,
 ) {
@@ -270,24 +279,69 @@ private fun ScenesSheet(
 
     editingName?.let { initial ->
         var text by remember(initial) { mutableStateOf(initial) }
+        val isNew = renamingFrom == null
+        // Al guardar se eligen los focos que entran en la escena; por defecto, los conectados.
+        var selected by remember(initial) {
+            mutableStateOf(bulbs.filter { it.isOnline }.map { it.mac }.toSet())
+        }
         AlertDialog(
             onDismissRequest = { editingName = null },
             containerColor = WizColors.Popup,
-            title = { Text(if (renamingFrom != null) "Renombrar escena" else "Guardar escena") },
+            title = { Text(if (isNew) "Guardar escena" else "Renombrar escena") },
             text = {
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    singleLine = true,
-                    label = { Text("Nombre") },
-                )
+                Column {
+                    OutlinedTextField(
+                        value = text,
+                        onValueChange = { text = it },
+                        singleLine = true,
+                        label = { Text("Nombre") },
+                    )
+                    if (isNew) {
+                        Text(
+                            "Focos incluidos",
+                            fontSize = 13.sp,
+                            color = WizColors.TextMuted,
+                            modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
+                        )
+                        Column(Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState())) {
+                            for (bulb in bulbs) {
+                                val checked = bulb.mac in selected
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable { selected = if (checked) selected - bulb.mac else selected + bulb.mac },
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Checkbox(
+                                        checked = checked,
+                                        onCheckedChange = { selected = if (it) selected + bulb.mac else selected - bulb.mac },
+                                        colors = CheckboxDefaults.colors(checkedColor = WizColors.Accent, checkmarkColor = Color.Black),
+                                    )
+                                    Box(
+                                        Modifier
+                                            .size(12.dp)
+                                            .clip(CircleShape)
+                                            .background(if (bulb.isOn) Color(bulb.color) else WizColors.TextMuted.copy(alpha = 0.4f)),
+                                    )
+                                    Text(
+                                        bulb.name + if (bulb.isOnline) "" else " (desconectado)",
+                                        fontSize = 14.sp,
+                                        color = WizColors.TextPrimary,
+                                        modifier = Modifier.padding(start = 10.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             },
             confirmButton = {
                 TextButton(
-                    enabled = text.isNotBlank(),
+                    enabled = text.isNotBlank() && (!isNew || selected.isNotEmpty()),
                     onClick = {
                         val renaming = renamingFrom
-                        if (renaming != null) onRename(renaming, text) else onSave(text)
+                        if (renaming != null) onRename(renaming, text) else onSave(text, selected)
                         editingName = null
                         renamingFrom = null
                         // Al guardar una escena nueva se cierra la hoja; al renombrar se queda abierta.
