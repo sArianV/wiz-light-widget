@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ▲: la tarjeta actual sale hacia abajo. AdapterViewFlipper exige un solo ObjectAnimator. -->
+<objectAnimator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="220"
+    android:interpolator="@android:interpolator/accelerate_quad">
+    <propertyValuesHolder
+        android:propertyName="translationY"
+        android:valueFrom="0dp"
+        android:valueTo="48dp"
+        android:valueType="floatType" />
+    <propertyValuesHolder
+        android:propertyName="alpha"
+        android:valueFrom="1"
+        android:valueTo="0"
+        android:valueType="floatType" />
+</objectAnimator>

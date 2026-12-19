@@ -15,10 +15,22 @@ enum class QuickAction { Power, BrightDown, BrightUp, WarmWhite, CoolWhite }
  * No dependen de la pantalla: buscan los focos en el momento para tener su estado real.
  */
 object QuickActions {
-    /** Busca los focos en la red y guarda sus IPs para que la próxima búsqueda sea más rápida. */
-    private suspend fun discoverAll(context: Context): List<WizBulbState> {
+    /**
+     * Estado actual de un foco puntual: primero lo consulta en su última IP conocida y, si no
+     * responde ahí (el router le cambió la IP), lo busca en toda la red. null si no aparece.
+     */
+    suspend fun locate(context: Context, mac: String): WizBulbState? {
         val app = context.wizApp
-        val found = app.discovery.discover(1500, app.bulbStore.knownIps())
+        app.bulbStore.lastIp(mac)?.let { ip ->
+            runCatching { app.control.getPilot(ip, 800) }.getOrNull()?.takeIf { it.mac == mac }?.let { return it }
+        }
+        return discoverAll(context).firstOrNull { it.mac == mac }
+    }
+
+    /** Busca los focos en la red y guarda sus IPs para que la próxima búsqueda sea más rápida. */
+    suspend fun discoverAll(context: Context): List<WizBulbState> {
+        val app = context.wizApp
+        val found = app.discovery.discover(1500, app.bulbStore.knownIps(), stopWhenKnownAnswer = true)
         app.bulbStore.setLastIps(found.associate { it.mac to it.ip })
         return found
     }

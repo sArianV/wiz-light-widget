@@ -96,6 +96,9 @@ class BulbStore(private val file: File) {
     fun knownIps(): List<String> = prefs.values.mapNotNull { it.lastIp }.distinct()
 
     @Synchronized
+    fun lastIp(mac: String): String? = prefs[mac]?.lastIp
+
+    @Synchronized
     fun setLastIps(ips: Map<String, String>) {
         var changed = false
         for ((mac, ip) in ips) {

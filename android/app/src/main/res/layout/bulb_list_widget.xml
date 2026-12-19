@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget "Focos": muestra un foco por vez; las flechas pasan al anterior o al siguiente. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_widget_card"
+    android:orientation="horizontal">
+
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1">
+
+        <!-- Dos tarjeteros iguales con animaciones opuestas: un widget no puede cambiar la
+             animación en tiempo de ejecución, así que se muestra el que va en la dirección
+             de la flecha. Los dos muestran siempre el mismo foco. -->
+        <AdapterViewFlipper
+            android:id="@+id/flipper"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:inAnimation="@animator/bulb_card_in"
+            android:loopViews="false"
+            android:outAnimation="@animator/bulb_card_out" />
+
+        <AdapterViewFlipper
+            android:id="@+id/flipper_up"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:inAnimation="@animator/bulb_card_in_from_top"
+            android:loopViews="false"
+            android:outAnimation="@animator/bulb_card_out_to_bottom"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="44dp"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <ImageView
+            android:id="@+id/prev"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:contentDescription="@string/bulb_list_widget_prev"
+            android:paddingTop="8dp"
+            android:scaleType="center"
+            android:src="@drawable/ic_chevron_up" />
+
+        <ImageView
+            android:id="@+id/next"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:contentDescription="@string/bulb_list_widget_next"
+            android:paddingBottom="8dp"
+            android:scaleType="center"
+            android:src="@drawable/ic_chevron_down" />
+    </LinearLayout>
+</LinearLayout>

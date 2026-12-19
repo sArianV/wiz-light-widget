@@ -1,0 +1,478 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tarjeta de un foco en el widget "Focos" (misma disposición que en la app). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:paddingStart="14dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="4dp"
+    android:paddingBottom="10dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="#F5F5F7"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/ip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textColor="#8A8A8E"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/toggle"
+            android:layout_width="52dp"
+            android:layout_height="30dp">
+
+            <ImageView
+                android:id="@+id/toggle_track"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:src="@drawable/shape_pill" />
+
+            <ImageView
+                android:id="@+id/knob_off"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="start|center_vertical"
+                android:layout_marginStart="3dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/shape_knob" />
+
+            <ImageView
+                android:id="@+id/knob_on"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="end|center_vertical"
+                android:layout_marginEnd="3dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/shape_knob" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="24dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+
+            <FrameLayout
+                android:id="@+id/seg1"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:paddingStart="1.5dp"
+                android:paddingEnd="1.5dp">
+
+                <ImageView
+                    android:id="@+id/seg1_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="12dp"
+                    android:layout_gravity="center_vertical"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitXY"
+                    android:src="@drawable/shape_segment" />
+            </FrameLayout>
+            <FrameLayout
+                android:id="@+id/seg2"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:paddingStart="1.5dp"
+                android:paddingEnd="1.5dp">
+
+                <ImageView
+                    android:id="@+id/seg2_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="12dp"
+                    android:layout_gravity="center_vertical"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitXY"
+                    android:src="@drawable/shape_segment" />
+            </FrameLayout>
+            <FrameLayout
+                android:id="@+id/seg3"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:paddingStart="1.5dp"
+                android:paddingEnd="1.5dp">
+
+                <ImageView
+                    android:id="@+id/seg3_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="12dp"
+                    android:layout_gravity="center_vertical"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitXY"
+                    android:src="@drawable/shape_segment" />
+            </FrameLayout>
+            <FrameLayout
+                android:id="@+id/seg4"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:paddingStart="1.5dp"
+                android:paddingEnd="1.5dp">
+
+                <ImageView
+                    android:id="@+id/seg4_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="12dp"
+                    android:layout_gravity="center_vertical"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitXY"
+                    android:src="@drawable/shape_segment" />
+            </FrameLayout>
+            <FrameLayout
+                android:id="@+id/seg5"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:paddingStart="1.5dp"
+                android:paddingEnd="1.5dp">
+
+                <ImageView
+                    android:id="@+id/seg5_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="12dp"
+                    android:layout_gravity="center_vertical"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitXY"
+                    android:src="@drawable/shape_segment" />
+            </FrameLayout>
+            <FrameLayout
+                android:id="@+id/seg6"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:paddingStart="1.5dp"
+                android:paddingEnd="1.5dp">
+
+                <ImageView
+                    android:id="@+id/seg6_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="12dp"
+                    android:layout_gravity="center_vertical"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitXY"
+                    android:src="@drawable/shape_segment" />
+            </FrameLayout>
+            <FrameLayout
+                android:id="@+id/seg7"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:paddingStart="1.5dp"
+                android:paddingEnd="1.5dp">
+
+                <ImageView
+                    android:id="@+id/seg7_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="12dp"
+                    android:layout_gravity="center_vertical"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitXY"
+                    android:src="@drawable/shape_segment" />
+            </FrameLayout>
+            <FrameLayout
+                android:id="@+id/seg8"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:paddingStart="1.5dp"
+                android:paddingEnd="1.5dp">
+
+                <ImageView
+                    android:id="@+id/seg8_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="12dp"
+                    android:layout_gravity="center_vertical"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitXY"
+                    android:src="@drawable/shape_segment" />
+            </FrameLayout>
+            <FrameLayout
+                android:id="@+id/seg9"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:paddingStart="1.5dp"
+                android:paddingEnd="1.5dp">
+
+                <ImageView
+                    android:id="@+id/seg9_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="12dp"
+                    android:layout_gravity="center_vertical"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitXY"
+                    android:src="@drawable/shape_segment" />
+            </FrameLayout>
+            <FrameLayout
+                android:id="@+id/seg10"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:paddingStart="1.5dp"
+                android:paddingEnd="1.5dp">
+
+                <ImageView
+                    android:id="@+id/seg10_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="12dp"
+                    android:layout_gravity="center_vertical"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitXY"
+                    android:src="@drawable/shape_segment" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/percent"
+            android:layout_width="44dp"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:textColor="#F5F5F7"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+
+        <FrameLayout
+            android:id="@+id/sw0"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="1">
+
+            <ImageView
+                android:id="@+id/sw0_circle"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:src="@drawable/shape_circle" />
+
+            <ImageView
+                android:id="@+id/sw0_ring"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:src="@drawable/shape_ring"
+                android:visibility="gone" />
+        </FrameLayout>
+        <FrameLayout
+            android:id="@+id/sw1"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="1">
+
+            <ImageView
+                android:id="@+id/sw1_circle"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:src="@drawable/shape_circle" />
+
+            <ImageView
+                android:id="@+id/sw1_ring"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:src="@drawable/shape_ring"
+                android:visibility="gone" />
+        </FrameLayout>
+        <FrameLayout
+            android:id="@+id/sw2"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="1">
+
+            <ImageView
+                android:id="@+id/sw2_circle"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:src="@drawable/shape_circle" />
+
+            <ImageView
+                android:id="@+id/sw2_ring"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:src="@drawable/shape_ring"
+                android:visibility="gone" />
+        </FrameLayout>
+        <FrameLayout
+            android:id="@+id/sw3"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="1">
+
+            <ImageView
+                android:id="@+id/sw3_circle"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:src="@drawable/shape_circle" />
+
+            <ImageView
+                android:id="@+id/sw3_ring"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:src="@drawable/shape_ring"
+                android:visibility="gone" />
+        </FrameLayout>
+        <FrameLayout
+            android:id="@+id/sw4"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="1">
+
+            <ImageView
+                android:id="@+id/sw4_circle"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:src="@drawable/shape_circle" />
+
+            <ImageView
+                android:id="@+id/sw4_ring"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:src="@drawable/shape_ring"
+                android:visibility="gone" />
+        </FrameLayout>
+        <FrameLayout
+            android:id="@+id/sw5"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="1">
+
+            <ImageView
+                android:id="@+id/sw5_circle"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:src="@drawable/shape_circle" />
+
+            <ImageView
+                android:id="@+id/sw5_ring"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:src="@drawable/shape_ring"
+                android:visibility="gone" />
+        </FrameLayout>
+        <FrameLayout
+            android:id="@+id/sw6"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="1">
+
+            <ImageView
+                android:id="@+id/sw6_circle"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:src="@drawable/shape_circle" />
+
+            <ImageView
+                android:id="@+id/sw6_ring"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:src="@drawable/shape_ring"
+                android:visibility="gone" />
+        </FrameLayout>
+        <FrameLayout
+            android:id="@+id/sw7"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="1">
+
+            <ImageView
+                android:id="@+id/sw7_circle"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:src="@drawable/shape_circle" />
+
+            <ImageView
+                android:id="@+id/sw7_ring"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:src="@drawable/shape_ring"
+                android:visibility="gone" />
+        </FrameLayout>
+    </LinearLayout>
+</LinearLayout>

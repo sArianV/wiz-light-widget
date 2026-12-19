@@ -21,9 +21,15 @@ import java.net.SocketTimeoutException
 class WizDiscovery(context: Context, private val networks: WifiNetworks) {
     private val appContext = context.applicationContext
 
+    /**
+     * Con [stopWhenKnownAnswer], la búsqueda termina antes del [timeoutMs] apenas respondieron
+     * todos los [knownIps] (y pasó un mínimo para que lleguen las respuestas al broadcast de
+     * focos nuevos). Así el WiFi y la CPU trabajan lo justo en las búsquedas de los widgets.
+     */
     suspend fun discover(
         timeoutMs: Long = 3000,
         knownIps: Collection<String> = emptyList(),
+        stopWhenKnownAnswer: Boolean = false,
     ): List<WizBulbState> = withContext(Dispatchers.IO) {
         val wifi = appContext.getSystemService(WifiManager::class.java)
         val lock = wifi?.createMulticastLock("wiz-discovery")?.apply {
@@ -58,6 +64,9 @@ class WizDiscovery(context: Context, private val networks: WifiNetworks) {
                     currentCoroutineContext().ensureActive()
                     val remaining = deadline - SystemClock.elapsedRealtime()
                     if (remaining <= 0) break
+                    if (stopWhenKnownAnswer && knownIps.isNotEmpty() &&
+                        timeoutMs - remaining >= MIN_SCAN_MS && found.keys.containsAll(knownIps)
+                    ) break
 
                     // UDP puede perder el primer paquete: se reenvía una vez a los 700 ms.
                     if (!resent && timeoutMs - remaining >= 700) {
@@ -81,5 +90,9 @@ class WizDiscovery(context: Context, private val networks: WifiNetworks) {
         } finally {
             lock?.release()
         }
+    }
+
+    private companion object {
+        const val MIN_SCAN_MS = 400L
     }
 }
