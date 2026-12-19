@@ -9,7 +9,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
-import android.util.Log
 import android.view.View
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
@@ -28,7 +27,6 @@ import kotlinx.coroutines.runBlocking
 // pasan al anterior o al siguiente con una animación vertical. Usa RemoteViews directo (Glance
 // no tiene flipper) para manejar las tarjetas y sus toques a mano.
 
-private const val TAG = "WizFocosWidget"
 private const val ACCENT = 0xFFFFC857.toInt()
 private const val TRACK = 0xFF3A3A3C.toInt()
 private const val MUTED = 0xFF8A8A8E.toInt()
@@ -84,11 +82,8 @@ object BulbListData {
         needsScan = false
         val store = context.wizApp.bulbStore
         val found = runBlocking {
-            runCatching { QuickActions.discoverAll(context) }
-                .onFailure { Log.w(TAG, "Búsqueda de focos falló", it) }
-                .getOrDefault(emptyList())
+            runCatching { QuickActions.discoverAll(context) }.getOrDefault(emptyList())
         }
-        Log.d(TAG, "Búsqueda de focos: ${found.size} encontrados")
         items = found
             .sortedBy { store.getOrder(it.mac, Int.MAX_VALUE) }
             .map { BulbListItem(it.mac, it.ip, BulbWidgetState.nameOf(context, it.mac), it.isOn, it.brightness, it.displayColor()) }
@@ -108,10 +103,7 @@ class BulbListWidgetProvider : AppWidgetProvider() {
         // La actualización cada 30 min despierta al teléfono aunque tenga la pantalla apagada.
         // Ahí nadie ve el widget: solo queda marcado que hay que buscar, y la búsqueda se hace
         // la próxima vez que el launcher pida las tarjetas o con el siguiente toque.
-        if (!context.getSystemService(PowerManager::class.java).isInteractive) {
-            Log.d(TAG, "Pantalla apagada: se saltea la búsqueda")
-            return
-        }
+        if (!context.getSystemService(PowerManager::class.java).isInteractive) return
         manager.notifyAppWidgetViewDataChanged(appWidgetIds, R.id.flipper)
         manager.notifyAppWidgetViewDataChanged(appWidgetIds, R.id.flipper_up)
     }
@@ -124,7 +116,6 @@ class BulbListWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        Log.d(TAG, "onReceive ${intent.action}")
         when (intent.action) {
             ACTION_CONTROL -> {
                 val pending = goAsync()

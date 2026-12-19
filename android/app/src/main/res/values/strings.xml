@@ -2,13 +2,12 @@
 <resources>
     <string name="app_name">Luces WiZ</string>
     <string name="tile_label">Luces</string>
-    <string name="widget_description">Encender y apagar, brillo y blancos de tus focos favoritos</string>
     <string name="scenes_widget_label">Escenas</string>
     <string name="scenes_widget_description">Aplicá tus escenas guardadas con un toque</string>
     <string name="bulb_widget_label">Foco</string>
     <string name="bulb_widget_description">Encendido, brillo y colores de un foco</string>
-    <string name="bulb_list_widget_label">Focos</string>
-    <string name="bulb_list_widget_description">Un foco por vez: las flechas pasan al anterior o al siguiente</string>
+    <string name="bulb_list_widget_label">Carrusel</string>
+    <string name="bulb_list_widget_description">Todos tus focos, uno por vez: las flechas pasan al anterior o al siguiente</string>
     <string name="bulb_list_widget_prev">Foco anterior</string>
     <string name="bulb_list_widget_next">Foco siguiente</string>
     <string name="bulb_list_widget_empty">No se encontraron focos</string>
