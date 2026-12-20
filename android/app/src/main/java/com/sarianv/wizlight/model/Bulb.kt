@@ -41,6 +41,9 @@ object Swatches {
         Swatch.Rgb(0xFF4D96FF.toInt()),
         Swatch.Rgb(0xFF9B5DE5.toInt()),
     )
+
+    /** Los que se muestran en los widgets: los dos blancos, rojo, naranja y amarillo. */
+    val widget: List<Swatch> = all.take(5)
 }
 
 /** Color que se muestra para un foco según lo que reporta getPilot. */

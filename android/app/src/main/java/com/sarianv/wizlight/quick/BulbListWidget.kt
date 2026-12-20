@@ -40,14 +40,12 @@ private val SegmentBarIds = intArrayOf(
     R.id.seg1_bar, R.id.seg2_bar, R.id.seg3_bar, R.id.seg4_bar, R.id.seg5_bar,
     R.id.seg6_bar, R.id.seg7_bar, R.id.seg8_bar, R.id.seg9_bar, R.id.seg10_bar,
 )
-private val SwatchIds = intArrayOf(R.id.sw0, R.id.sw1, R.id.sw2, R.id.sw3, R.id.sw4, R.id.sw5, R.id.sw6, R.id.sw7)
+private val SwatchIds = intArrayOf(R.id.sw0, R.id.sw1, R.id.sw2, R.id.sw3, R.id.sw4)
 private val SwatchCircleIds = intArrayOf(
-    R.id.sw0_circle, R.id.sw1_circle, R.id.sw2_circle, R.id.sw3_circle,
-    R.id.sw4_circle, R.id.sw5_circle, R.id.sw6_circle, R.id.sw7_circle,
+    R.id.sw0_circle, R.id.sw1_circle, R.id.sw2_circle, R.id.sw3_circle, R.id.sw4_circle,
 )
 private val SwatchRingIds = intArrayOf(
-    R.id.sw0_ring, R.id.sw1_ring, R.id.sw2_ring, R.id.sw3_ring,
-    R.id.sw4_ring, R.id.sw5_ring, R.id.sw6_ring, R.id.sw7_ring,
+    R.id.sw0_ring, R.id.sw1_ring, R.id.sw2_ring, R.id.sw3_ring, R.id.sw4_ring,
 )
 
 data class BulbListItem(
@@ -247,7 +245,7 @@ class BulbListWidgetProvider : AppWidgetProvider() {
                 }
 
                 KIND_SWATCH -> {
-                    val swatch = Swatches.all.getOrNull(value) ?: return
+                    val swatch = Swatches.widget.getOrNull(value) ?: return
                     when (swatch) {
                         is Swatch.Temp -> control.setColorTemp(item.ip, swatch.kelvin)
                         is Swatch.Rgb -> control.setColor(
@@ -442,7 +440,7 @@ private object BulbCards {
             }
             setTextViewText(R.id.percent, "${item.brightness}%")
 
-            Swatches.all.forEachIndexed { i, swatch ->
+            Swatches.widget.forEachIndexed { i, swatch ->
                 setInt(SwatchCircleIds[i], "setColorFilter", swatch.color)
                 val active = item.isOn && swatch.color == item.color
                 setViewVisibility(SwatchRingIds[i], if (active) View.VISIBLE else View.GONE)

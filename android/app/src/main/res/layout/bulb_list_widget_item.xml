@@ -268,15 +268,17 @@
             android:textSize="13sp" />
     </LinearLayout>
 
+    <!-- Agrupados al centro; con wrap_content, el peso solo los achica si no entran. -->
     <LinearLayout
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
         android:layout_marginTop="8dp"
         android:orientation="horizontal">
 
         <FrameLayout
             android:id="@+id/sw0"
-            android:layout_width="0dp"
+            android:layout_width="42dp"
             android:layout_height="34dp"
             android:layout_weight="1">
 
@@ -301,7 +303,7 @@
         </FrameLayout>
         <FrameLayout
             android:id="@+id/sw1"
-            android:layout_width="0dp"
+            android:layout_width="42dp"
             android:layout_height="34dp"
             android:layout_weight="1">
 
@@ -326,7 +328,7 @@
         </FrameLayout>
         <FrameLayout
             android:id="@+id/sw2"
-            android:layout_width="0dp"
+            android:layout_width="42dp"
             android:layout_height="34dp"
             android:layout_weight="1">
 
@@ -351,7 +353,7 @@
         </FrameLayout>
         <FrameLayout
             android:id="@+id/sw3"
-            android:layout_width="0dp"
+            android:layout_width="42dp"
             android:layout_height="34dp"
             android:layout_weight="1">
 
@@ -376,7 +378,7 @@
         </FrameLayout>
         <FrameLayout
             android:id="@+id/sw4"
-            android:layout_width="0dp"
+            android:layout_width="42dp"
             android:layout_height="34dp"
             android:layout_weight="1">
 
@@ -391,81 +393,6 @@
 
             <ImageView
                 android:id="@+id/sw4_ring"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:layout_gravity="center"
-                android:importantForAccessibility="no"
-                android:scaleType="fitXY"
-                android:src="@drawable/shape_ring"
-                android:visibility="gone" />
-        </FrameLayout>
-        <FrameLayout
-            android:id="@+id/sw5"
-            android:layout_width="0dp"
-            android:layout_height="34dp"
-            android:layout_weight="1">
-
-            <ImageView
-                android:id="@+id/sw5_circle"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_gravity="center"
-                android:importantForAccessibility="no"
-                android:scaleType="fitXY"
-                android:src="@drawable/shape_circle" />
-
-            <ImageView
-                android:id="@+id/sw5_ring"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:layout_gravity="center"
-                android:importantForAccessibility="no"
-                android:scaleType="fitXY"
-                android:src="@drawable/shape_ring"
-                android:visibility="gone" />
-        </FrameLayout>
-        <FrameLayout
-            android:id="@+id/sw6"
-            android:layout_width="0dp"
-            android:layout_height="34dp"
-            android:layout_weight="1">
-
-            <ImageView
-                android:id="@+id/sw6_circle"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_gravity="center"
-                android:importantForAccessibility="no"
-                android:scaleType="fitXY"
-                android:src="@drawable/shape_circle" />
-
-            <ImageView
-                android:id="@+id/sw6_ring"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:layout_gravity="center"
-                android:importantForAccessibility="no"
-                android:scaleType="fitXY"
-                android:src="@drawable/shape_ring"
-                android:visibility="gone" />
-        </FrameLayout>
-        <FrameLayout
-            android:id="@+id/sw7"
-            android:layout_width="0dp"
-            android:layout_height="34dp"
-            android:layout_weight="1">
-
-            <ImageView
-                android:id="@+id/sw7_circle"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_gravity="center"
-                android:importantForAccessibility="no"
-                android:scaleType="fitXY"
-                android:src="@drawable/shape_circle" />
-
-            <ImageView
-                android:id="@+id/sw7_ring"
                 android:layout_width="32dp"
                 android:layout_height="32dp"
                 android:layout_gravity="center"

@@ -245,11 +245,15 @@ class BulbWidget : GlanceAppWidget() {
 
     @Composable
     private fun SwatchRow(activeColor: Int?) {
-        // Nueve lugares (8 colores y "…") repartidos en el ancho disponible.
-        val slot = (LocalSize.current.width - 28.dp) / 9
-        val circle = minOf(slot - 6.dp, 30.dp).coerceAtLeast(18.dp)
-        Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Swatches.all.forEachIndexed { index, swatch ->
+        // Los colores y "…" agrupados al centro; si el widget es angosto, se achican para entrar.
+        val slot = minOf((LocalSize.current.width - 28.dp) / (Swatches.widget.size + 1), 42.dp)
+        val circle = minOf(slot - 6.dp, 26.dp).coerceAtLeast(18.dp)
+        Row(
+            modifier = GlanceModifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Swatches.widget.forEachIndexed { index, swatch ->
                 SwatchCircle(slot, circle, swatch.color, swatch.color == activeColor,
                     actionRunCallback<SwatchCallback>(actionParametersOf(SwatchKey to index)))
             }
@@ -318,7 +322,7 @@ class SetBrightnessCallback : ActionCallback {
 
 class SwatchCallback : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        val swatch = parameters[SwatchKey]?.let { Swatches.all.getOrNull(it) } ?: return
+        val swatch = parameters[SwatchKey]?.let { Swatches.widget.getOrNull(it) } ?: return
         val control = context.wizApp.control
         BulbWidgetState.act(
             context, glanceId,
